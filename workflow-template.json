@@ -1,0 +1,227 @@
+{
+  "name": "Instagram Reel - Approved Buffer Draft Publisher (Template)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c7c11677-7dc4-4bc3-9a01-6b45b0ecc062",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.buffer.com",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"query\": \"query {post(input:{id:\\\"REPLACE_WITH_BUFFER_POST_ID\\\"}){id text status channelId channelService assets{id type} schedulingType sentAt externalLink metadata{... on InstagramPostMetadata{type isAiGenerated shouldShareToFeed} } } }\"}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "d9c5efca-aa51-40c2-bd42-76ef01471f78",
+      "name": "Fetch Approved Buffer Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const q=$input.first().json;const p=q.data?.post;\nif(!p || p.id!==\"REPLACE_WITH_BUFFER_POST_ID\" || p.status!=='draft' || p.channelId!==\"REPLACE_WITH_BUFFER_CHANNEL_ID\" || p.channelService!=='instagram' || p.text!==\"REPLACE_WITH_APPROVED_REEL_CAPTION\" || p.assets?.length!==1 || p.assets[0].id!==\"REPLACE_WITH_BUFFER_VIDEO_ASSET_ID\" || p.assets[0].type!=='video' || p.schedulingType!=='automatic' || p.metadata?.type!=='reel' || p.metadata?.isAiGenerated!==true || p.metadata?.shouldShareToFeed!==true)throw Error('Approved draft mismatch; no publish: '+JSON.stringify(q));\nreturn [{json:p}];"
+      },
+      "id": "19e76719-8302-4fd8-84dc-f1ceaee2a9d6",
+      "name": "Validate Post, Channel, Asset and Reel Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.buffer.com",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"query\": \"mutation {publishPostNow(input:{id:\\\"REPLACE_WITH_BUFFER_POST_ID\\\"}){... on PostActionSuccess{post{id text status channelId sentAt externalLink} } ... on MutationError{message} } }\"}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "dd2b4fa7-bc8f-4df4-99f9-3c0e885e3df9",
+      "name": "Publish Reel Now",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        752,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const q=$input.first().json;const p=q.data?.publishPostNow?.post;if(!p||p.id!==\"REPLACE_WITH_BUFFER_POST_ID\"||p.channelId!==\"REPLACE_WITH_BUFFER_CHANNEL_ID\"||!['sending','sent'].includes(p.status))throw Error('Publish response: '+JSON.stringify(q));return [{json:p}];"
+      },
+      "id": "b869511f-4b3b-4ade-889c-e156180d3f39",
+      "name": "Validate Publish Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "id": "0053471c-4258-40d1-a9b0-903d10375a32",
+      "name": "Wait Before Final Status Check",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1264,
+        0
+      ],
+      "webhookId": "416f4e4f-39f4-42ac-a2fb-093f832478b7"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.buffer.com",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"query\": \"query {post(input:{id:\\\"REPLACE_WITH_BUFFER_POST_ID\\\"}){id text status channelId channelService assets{id type} schedulingType sentAt externalLink metadata{... on InstagramPostMetadata{type isAiGenerated shouldShareToFeed} } } }\"}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "7dd1c19b-2741-4276-9aec-5700b26a91b4",
+      "name": "Fetch Final Reel Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1504,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const p=$input.first().json.data?.post;if(!p||p.id!==\"REPLACE_WITH_BUFFER_POST_ID\"||p.channelId!==\"REPLACE_WITH_BUFFER_CHANNEL_ID\")throw Error('Wrong post response');return [{json:p}];"
+      },
+      "id": "af1af2b1-7cde-4b59-84af-b93a41335d06",
+      "name": "Final Reel Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manuel uniquement": {
+      "main": [
+        [
+          {
+            "node": "Lire le seul brouillon approuve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le seul brouillon approuve": {
+      "main": [
+        [
+          {
+            "node": "Confirmer ID video texte compte et AI info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmer ID video texte compte et AI info": {
+      "main": [
+        [
+          {
+            "node": "Publier le Reel maintenant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publier le Reel maintenant": {
+      "main": [
+        [
+          {
+            "node": "Confirmer demande acceptee",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmer demande acceptee": {
+      "main": [
+        [
+          {
+            "node": "Attendre confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendre confirmation": {
+      "main": [
+        [
+          {
+            "node": "Lire statut final du Reel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire statut final du Reel": {
+      "main": [
+        [
+          {
+            "node": "Resultat Reel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "20fa1035-0591-4b7d-bd65-20ca8255426c",
+  "meta": {
+    "instanceId": "38e4892ece346a81fadc9ed76d892f6eba34077bcdbd4492ce27a02e1f93bb6f"
+  },
+  "nodeGroups": [],
+  "id": "m3qFUdfiekhkkwTi",
+  "tags": []
+}

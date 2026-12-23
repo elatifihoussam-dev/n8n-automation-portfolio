@@ -1,0 +1,52 @@
+# Instagram Reel – Approved Buffer Draft Publisher
+
+A safety-first n8n workflow template that publishes **one explicitly approved Instagram Reel draft** through Buffer, then checks the final post status.
+
+> **Scope:** This is a manual, single-post publishing workflow. It does not generate videos, create captions, or automatically publish five Reels per day. Those capabilities belong in a separate content-generation and scheduling workflow.
+
+## Workflow
+
+1. **Manual Trigger** – starts only when an operator runs the workflow.
+2. **Fetch Approved Buffer Draft** – requests one Buffer post by ID.
+3. **Validate Post, Channel, Asset and Reel Metadata** – stops if the post ID, channel, caption, video asset, draft status, automatic scheduling mode, Reel type, AI-generated flag, or feed-sharing flag does not match the approved values.
+4. **Publish Reel Now** – calls Buffer's `publishPostNow` mutation.
+5. **Validate Publish Response** – accepts only the expected post/channel and a `sending` or `sent` response.
+6. **Wait Before Final Status Check** – waits 20 seconds.
+7. **Fetch Final Reel Status** – retrieves the post again.
+8. **Final Reel Result** – returns the final Buffer post object.
+
+## Requirements
+
+- n8n with HTTP Request and Code nodes.
+- A Buffer account connected to the target Instagram channel.
+- Buffer API access with permission to read and publish posts.
+- An n8n **HTTP Bearer Auth** credential configured for the Buffer API.
+
+## Setup after importing
+
+1. Import `workflow-template.json` into n8n.
+2. Create or select your own Buffer HTTP Bearer credential. Do not put the token directly in the workflow JSON.
+3. Open the three HTTP Request nodes and select your credential:
+   - `Fetch Approved Buffer Draft`
+   - `Publish Reel Now`
+   - `Fetch Final Reel Status`
+4. Replace the template identifiers in the GraphQL request bodies and validation Code nodes:
+   - `REPLACE_WITH_BUFFER_POST_ID`
+   - `REPLACE_WITH_BUFFER_CHANNEL_ID`
+   - `REPLACE_WITH_BUFFER_VIDEO_ASSET_ID`
+5. In the validation Code node, replace `REPLACE_WITH_APPROVED_REEL_CAPTION` with the exact caption of the approved draft (including line breaks).
+6. Confirm the post is a draft, belongs to the intended Instagram channel, contains the intended video asset, and has the required Reel metadata.
+7. Test with a non-critical approved draft before using it operationally.
+
+## Safety notes
+
+- The workflow is **inactive** by default and uses a manual trigger.
+- The validation node intentionally fails closed if the fetched draft does not match the expected identifiers and metadata.
+- Keep API tokens in n8n Credentials. Never commit tokens, cookies, passwords, or private account data to GitHub.
+- Publishing is a real external action. Running the workflow can publish the selected Reel immediately.
+
+## Portfolio summary
+
+**Technologies:** n8n, Buffer GraphQL API, HTTP Request, JavaScript Code nodes, workflow validation, Instagram Reels publishing.
+
+**Demonstrated skills:** API integration, credential separation, approval-gated publishing, defensive validation, and post-publication status verification.
